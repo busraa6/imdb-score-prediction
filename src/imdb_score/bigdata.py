@@ -52,7 +52,6 @@ def spark_session(memory: str, tmp: Path) -> SparkSession:
             .config("spark.local.dir", str(tmp / "spark-local"))
             .config("spark.sql.shuffle.partitions", "32")
             .config("spark.sql.session.timeZone", "UTC")
-            .config("spark.sql.execution.arrow.pyspark.enabled", "true")
             .getOrCreate())
 
 
