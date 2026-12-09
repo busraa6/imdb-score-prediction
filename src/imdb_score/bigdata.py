@@ -42,7 +42,7 @@ TMDB_COLUMNS = {
     "budget": ["budget"],
     "original_language": ["original_language", "language"],
     "production_countries": ["production_countries", "countries", "country"],
-    "certification": ["us_certification", "certification", "mpaa", "content_rating"],
+    "certification": ["certification_us", "us_certification", "certification", "mpaa", "content_rating"],
 }
 
 
