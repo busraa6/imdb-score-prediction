@@ -64,8 +64,8 @@ def ablation(metrics: dict) -> None:
     ax.scatter(test, y, c=color, s=70, edgecolors="white", linewidths=1.2, zorder=3, label="hold-out test")
     ax.scatter([c if c is not None else np.nan for c in cv], y, facecolors="none", edgecolors=color, s=50,
                linewidths=1.5, zorder=3, label="5-fold CV")
-    for yi, v in zip(y, test):
-        ax.annotate(f"{v:.3f}", (v, yi), xytext=(9, 0), textcoords="offset points", va="center", fontsize=8.5,
+    for yi, v, c in zip(y, test, cv):
+        ax.annotate(f"{v:.3f}", (max(v, c or v), yi), xytext=(9, 0), textcoords="offset points", va="center", fontsize=8.5,
                     color=INK2)
     ax.set_yticks(y, labels)
     ax.set_xlabel("RMSE (IMDb score points, lower is better)")
@@ -93,7 +93,7 @@ def predicted_vs_actual(pred: pd.DataFrame) -> None:
 
 
 def importance(imp: pd.DataFrame) -> None:
-    s = imp["+ Facebook likes (pre-release model)"].sort_values().tail(15)
+    s = imp["+ Facebook likes (pre-release model)"].dropna().sort_values().tail(15)
     fig, ax = plt.subplots(figsize=(7, 4.8))
     y = np.arange(len(s))
     ax.barh(y, s.values, color=BLUE, height=0.6)
@@ -106,6 +106,9 @@ def importance(imp: pd.DataFrame) -> None:
 
 
 def llm_memorisation(llm: pd.DataFrame, pred: pd.DataFrame, test: pd.DataFrame) -> dict:
+    """Rank correlation with the true score per popularity quintile. Correlation, not error, because
+    the LLM's answers are biased upwards: errors shrink for popular films simply because those
+    films are rated higher, closer to what the LLM answers anyway."""
     d = llm.merge(pred[["imdb_id", "+ Facebook likes (pre-release model)"]], on="imdb_id")
     d = d.merge(test[["imdb_id", "num_voted_users"]], on="imdb_id")
     d["popularity_q"] = pd.qcut(d["num_voted_users"], 5, labels=False)
@@ -118,14 +121,19 @@ def llm_memorisation(llm: pd.DataFrame, pred: pd.DataFrame, test: pd.DataFrame) 
         if col not in d:
             continue
         ok = d[col].notna()
-        summary[label] = {**regression_metrics(d.loc[ok, TARGET], d.loc[ok, col]), "parsed": float(ok.mean())}
-        mae = d[ok].groupby("popularity_q").apply(lambda g, cc=col: (g[cc] - g[TARGET]).abs().mean())
-        ax.plot(mae.index, mae.values, color=c, lw=2, marker=mk, ms=7, mec="white", label=label)
+        g = d[ok]
+        rho = g.groupby("popularity_q").apply(lambda x, cc=col: x[cc].corr(x[TARGET], method="spearman"))
+        summary[label] = {**regression_metrics(g[TARGET], g[col]), "parsed": float(ok.mean()),
+                          "mean_prediction": float(g[col].mean()), "std_prediction": float(g[col].std()),
+                          "spearman": float(g[col].corr(g[TARGET], method="spearman")),
+                          "spearman_by_popularity_quintile": [round(float(r), 3) for r in rho.values]}
+        ax.plot(rho.index, rho.values, color=c, lw=2, marker=mk, ms=7, mec="white", label=label)
+    ax.axhline(0, color=INK2, lw=0.8)
     ax.set_xticks(range(5), ["least voted\n20%", "2nd", "3rd", "4th", "most voted\n20%"])
     ax.set_xlabel("Test films grouped by number of IMDb votes")
-    ax.set_ylabel("Mean absolute error")
-    ax.legend(fontsize=8.5, loc="upper right")
-    ax.set_title("The named-film LLM is accurate where it can remember", loc="left")
+    ax.set_ylabel("Spearman correlation with true score")
+    ax.legend(fontsize=8.5, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    ax.set_title("Naming the film helps the LLM only for well-known films", loc="left")
     fig.savefig(FIG / "llm_by_popularity.png")
     plt.close(fig)
     return summary
