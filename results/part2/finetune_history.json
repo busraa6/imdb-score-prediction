@@ -1,0 +1,23 @@
+{
+ "model": "answerdotai/ModernBERT-base",
+ "history": [
+  {
+   "epoch": 1,
+   "train_mse_std": 0.6941147230925665,
+   "valid_rmse": 1.008424997329712,
+   "minutes": 5.8
+  },
+  {
+   "epoch": 2,
+   "train_mse_std": 0.49715319950778625,
+   "valid_rmse": 1.0917789936065674,
+   "minutes": 11.7
+  },
+  {
+   "epoch": 3,
+   "train_mse_std": 0.3063213870281273,
+   "valid_rmse": 0.9991001486778259,
+   "minutes": 17.6
+  }
+ ]
+}

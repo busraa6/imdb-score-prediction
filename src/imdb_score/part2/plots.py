@@ -66,7 +66,7 @@ def learning_curve(curve: list, fig_dir: Path) -> None:
     ax.set_xlabel("training films (log scale)")
     ax.set_ylabel("test RMSE")
     ax.set_title("Test RMSE as the training set grows", loc="left")
-    ax.set_xlim(right=c["train_films"].max() * 3.5)
+    ax.set_xlim(c["train_films"].min() / 1.4, c["train_films"].max() * 4)
     fig.savefig(fig_dir / "part2_learning_curve.png")
     plt.close(fig)
 
@@ -92,8 +92,9 @@ def llm(llm_metrics: dict, fig_dir: Path) -> None:
     ax.set_xticks(np.arange(len(periods)), [f"{p}\nn = {llm_metrics['n'][p]}" for p in periods])
     ax.set_ylabel("Spearman correlation with the real rating")
     ax.grid(axis="x", visible=False)
+    ax.set_ylim(top=ax.get_ylim()[1] * 1.08)
     ax.set_title("Local LLM vs trained model, before and after the LLM's release", loc="left")
-    ax.legend(fontsize=8.5, ncol=2, loc="upper right")
+    ax.legend(fontsize=8.5, ncol=1, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     fig.savefig(fig_dir / "part2_llm.png")
     plt.close(fig)
 

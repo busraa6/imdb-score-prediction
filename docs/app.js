@@ -52,7 +52,7 @@ async function load() {
     renderGenres(model.genres);
     const t = model.test_metrics["web model (MLP)"];
     $("model-facts").textContent =
-      `On ${model.n_films.test.toLocaleString()} test films from 2021-2025 this model's typical error (RMSE) is ` +
+      `On ${model.n_films.test.toLocaleString("en-US")} test films from 2021-2025 this model's typical error (RMSE) is ` +
       `${t.rmse.toFixed(2)} points and ${(100 * t.within_1_0).toFixed(0)}% of its estimates are within one point. ` +
       `Predicting the average for every film would give an RMSE of ` +
       `${model.test_metrics["predict the training mean"].rmse.toFixed(2)}.`;

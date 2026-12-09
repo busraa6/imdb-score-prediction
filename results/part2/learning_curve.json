@@ -1,0 +1,32 @@
+[
+  {
+    "fraction": 0.05,
+    "train_films": 1598,
+    "text_ridge_test_rmse": 1.03261497739287,
+    "combined_test_rmse": 0.919042332168438
+  },
+  {
+    "fraction": 0.1,
+    "train_films": 3196,
+    "text_ridge_test_rmse": 1.039066744260624,
+    "combined_test_rmse": 0.9108414181806485
+  },
+  {
+    "fraction": 0.25,
+    "train_films": 7991,
+    "text_ridge_test_rmse": 1.0316039667016406,
+    "combined_test_rmse": 0.9063155611012519
+  },
+  {
+    "fraction": 0.5,
+    "train_films": 15982,
+    "text_ridge_test_rmse": 1.0146893123754797,
+    "combined_test_rmse": 0.8889096788846956
+  },
+  {
+    "fraction": 1.0,
+    "train_films": 31965,
+    "text_ridge_test_rmse": 1.0174923719947435,
+    "combined_test_rmse": 0.8873002460509787
+  }
+]

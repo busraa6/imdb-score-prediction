@@ -1,0 +1,59 @@
+{
+  "imdb_movies": 641065,
+  "imdb_movies_with_rating": 348467,
+  "credits_rows": 3521946,
+  "target_films_with_overview": 44440,
+  "people_rows": 234140,
+  "tmdb": {
+    "file": "TMDB_all_movies.csv",
+    "columns": [
+      "id",
+      "title",
+      "vote_average",
+      "vote_count",
+      "status",
+      "release_date",
+      "revenue",
+      "runtime",
+      "budget",
+      "imdb_id",
+      "original_language",
+      "original_title",
+      "overview",
+      "popularity",
+      "tagline",
+      "genres",
+      "production_companies",
+      "production_countries",
+      "spoken_languages",
+      "cast",
+      "director",
+      "director_of_photography",
+      "writers",
+      "producers",
+      "music_composer",
+      "imdb_rating",
+      "imdb_votes",
+      "poster_path",
+      "keywords",
+      "certification_us"
+    ],
+    "used": {
+      "imdb_id": "imdb_id",
+      "overview": "overview",
+      "tagline": "tagline",
+      "keywords": "keywords",
+      "budget": "budget",
+      "original_language": "original_language",
+      "production_countries": "production_countries",
+      "certification": "certification_us"
+    }
+  },
+  "min_votes": 1000,
+  "career_min_votes": 20,
+  "years": [
+    1960,
+    2025
+  ],
+  "minutes": 5.5
+}

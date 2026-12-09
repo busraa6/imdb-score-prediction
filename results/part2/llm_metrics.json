@@ -1,0 +1,94 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "n": {
+    "2021-2022 (seen in training)": 500,
+    "2025 (after the model's release)": 500
+  },
+  "results": {
+    "2021-2022 (seen in training)": {
+      "llm_named": {
+        "rmse": 1.1413500777587917,
+        "mae": 0.8632,
+        "r2": 0.04375408633120925,
+        "within_0_5": 0.406,
+        "within_1_0": 0.704,
+        "spearman": 0.4060609109771178,
+        "mean_prediction": 6.2986,
+        "share_most_common_answer": 0.66
+      },
+      "llm_anonymous": {
+        "rmse": 1.1842465959419095,
+        "mae": 0.8968,
+        "r2": -0.029475787734254633,
+        "within_0_5": 0.4,
+        "within_1_0": 0.68,
+        "spearman": 0.34670837627221945,
+        "mean_prediction": 6.325,
+        "share_most_common_answer": 0.726
+      },
+      "llm_rag": {
+        "rmse": 1.1290881276499192,
+        "mae": 0.8508,
+        "r2": 0.06419033025645493,
+        "within_0_5": 0.426,
+        "within_1_0": 0.686,
+        "spearman": 0.48039131194966617,
+        "mean_prediction": 6.5206,
+        "share_most_common_answer": 0.184
+      },
+      "combined_model": {
+        "rmse": 0.8085138807678273,
+        "mae": 0.5983838174221275,
+        "r2": 0.5201485543205402,
+        "within_0_5": 0.54,
+        "within_1_0": 0.81,
+        "spearman": 0.7158577049149439,
+        "mean_prediction": 6.060052403465827,
+        "share_most_common_answer": 0.002
+      }
+    },
+    "2025 (after the model's release)": {
+      "llm_named": {
+        "rmse": 1.313483916917143,
+        "mae": 1.0136,
+        "r2": -0.156795378289871,
+        "within_0_5": 0.362,
+        "within_1_0": 0.594,
+        "spearman": 0.28072284840812567,
+        "mean_prediction": 6.3984,
+        "share_most_common_answer": 0.75
+      },
+      "llm_anonymous": {
+        "rmse": 1.3098091464026353,
+        "mae": 0.9947999999999999,
+        "r2": -0.1503316355951072,
+        "within_0_5": 0.378,
+        "within_1_0": 0.614,
+        "spearman": 0.2537947808293127,
+        "mean_prediction": 6.312,
+        "share_most_common_answer": 0.75
+      },
+      "llm_rag": {
+        "rmse": 1.2877577411920305,
+        "mae": 0.9595999999999999,
+        "r2": -0.11192466655402078,
+        "within_0_5": 0.398,
+        "within_1_0": 0.622,
+        "spearman": 0.4153832369084617,
+        "mean_prediction": 6.686799999999999,
+        "share_most_common_answer": 0.142
+      },
+      "combined_model": {
+        "rmse": 0.9669638438197082,
+        "mae": 0.7121795247232244,
+        "r2": 0.3730578094251391,
+        "within_0_5": 0.474,
+        "within_1_0": 0.762,
+        "spearman": 0.6302603199453382,
+        "mean_prediction": 6.211303870701684,
+        "share_most_common_answer": 0.002
+      }
+    }
+  },
+  "minutes": 6.5
+}
