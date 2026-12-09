@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opening Night: estimate a film's IMDb rating before it opens</title>
+  <meta name="description" content="Type a plot, genres and the people behind a film. A model trained on about 50,000 films estimates its IMDb rating, entirely in your browser.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="curtain" aria-hidden="true"></div>
+
+  <header class="marquee">
+    <p class="eyebrow">now estimating</p>
+    <h1>Opening Night</h1>
+    <p class="tagline">Describe a film that has not been released yet. Get the IMDb rating it is likely to earn.</p>
+  </header>
+
+  <main>
+    <form id="film" class="panel" autocomplete="off">
+      <div class="row">
+        <label class="field grow">Title <span class="muted">(only shown, not used by the model)</span>
+          <input name="title" type="text" placeholder="The Last Lighthouse">
+        </label>
+        <label class="field small">Year
+          <input name="year" type="number" min="1960" max="2035" value="2026" required>
+        </label>
+        <label class="field small">Runtime (min)
+          <input name="runtime" type="number" min="40" max="240" placeholder="110">
+        </label>
+      </div>
+
+      <fieldset class="field">
+        <legend>Genres <span class="muted">(pick up to three)</span></legend>
+        <div id="genres" class="chips"></div>
+      </fieldset>
+
+      <label class="field">Plot description
+        <textarea name="plot" rows="5" required minlength="30"
+          placeholder="A retired lighthouse keeper on a remote island receives letters from a sailor who drowned forty years ago..."></textarea>
+      </label>
+
+      <div class="row">
+        <label class="field grow">Director(s)
+          <input name="director" type="text" placeholder="comma separated">
+        </label>
+        <label class="field grow">Writer(s)
+          <input name="writer" type="text" placeholder="comma separated">
+        </label>
+      </div>
+      <label class="field">Top-billed cast <span class="muted">(up to four)</span>
+        <input name="cast" type="text" placeholder="comma separated">
+      </label>
+
+      <div class="actions">
+        <button type="submit" id="go" disabled>Loading the projector...</button>
+        <button type="button" id="example" class="ghost">Fill in an example</button>
+        <span id="status" class="muted" role="status"></span>
+      </div>
+    </form>
+
+    <section id="result" class="ticket" hidden aria-live="polite">
+      <div class="stub">
+        <p class="eyebrow">estimated IMDb rating</p>
+        <p class="score"><span id="score">-</span><span class="out-of">/ 10</span></p>
+        <div class="reel" id="reel" aria-hidden="true"></div>
+        <p class="muted" id="range"></p>
+      </div>
+      <div class="details">
+        <h2 id="r-title">Your film</h2>
+        <dl class="split">
+          <div><dt>From the plot and genres alone</dt><dd id="plot-only">-</dd></div>
+          <div><dt>Average rating of all training films</dt><dd id="base">-</dd></div>
+        </dl>
+        <h3>The people</h3>
+        <ul id="people" class="people"></ul>
+        <h3>Released films with the most similar plots</h3>
+        <ol id="similar" class="similar"></ol>
+      </div>
+    </section>
+
+    <section class="panel notes">
+      <h2>How it works</h2>
+      <p>
+        The plot and genres are turned into a 384-number embedding by
+        <a href="https://huggingface.co/BAAI/bge-small-en-v1.5">bge-small-en-v1.5</a>, running in this page
+        with <a href="https://huggingface.co/docs/transformers.js">transformers.js</a>. A small neural network then
+        combines the embedding with the year, runtime, genres and the track record of the director, writers and
+        cast, looked up by name. Nothing you type leaves your browser.
+      </p>
+      <p id="model-facts" class="muted"></p>
+      <p class="muted">
+        Trained on films released 1960-2017, tuned on 2018-2020, tested on 2021-2025. Ratings and credits come from
+        the <a href="https://developer.imdb.com/non-commercial-datasets/">IMDb non-commercial datasets</a>, plot
+        descriptions from TMDB. Not affiliated with IMDb or TMDB. Source code and the full analysis:
+        <a href="https://github.com/busraa6/imdb-score-prediction">github.com/busraa6/imdb-score-prediction</a>.
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
