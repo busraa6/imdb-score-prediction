@@ -9,3 +9,4 @@ gensim>=4.3
 torch>=2.2
 transformers>=4.45
 matplotlib>=3.8
+pyspark>=3.5,<4
