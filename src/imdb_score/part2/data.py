@@ -52,7 +52,7 @@ def full_text(r: pd.Series) -> str:
     if r["tagline"]:
         s += f" Tagline: {r['tagline'].strip()}"
     if r["keywords"]:
-        s += f" Keywords: {r['keywords'].strip()}."
+        s += " Keywords: " + ", ".join(k.strip() for k in r["keywords"].split("|") if k.strip()) + "."
     return s
 
 
