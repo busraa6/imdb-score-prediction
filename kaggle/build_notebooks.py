@@ -67,7 +67,30 @@ os.environ["PYTHONPATH"] = "{WORK}/src"
     code("!mkdir -p /kaggle/tmp/imdb && cd /kaggle/tmp/imdb && for f in " + " ".join(IMDB_FILES)
          + "; do wget -q https://datasets.imdbws.com/$f.tsv.gz; done; ls -lh /kaggle/tmp/imdb"),
     md("## Run the Spark pipeline"),
-    code(f"!cd {WORK} && python -m imdb_score.bigdata --imdb /kaggle/tmp/imdb --tmdb /kaggle/input --out {WORK}/data"),
+    code(f"""
+# Checks the inputs first, then runs Spark. Everything is also written to pipeline_log.txt (kept in the output).
+import glob, subprocess, sys, time
+def size(f):
+    p = f"/kaggle/tmp/imdb/{{f}}.tsv.gz"
+    return os.path.getsize(p) if os.path.exists(p) else 0
+missing = [f for f in {IMDB_FILES!r} if size(f) < 1_000_000]
+csvs = glob.glob("/kaggle/input/**/*.csv", recursive=True)
+print("IMDb files missing or empty:", missing or "none")
+print("TMDB csv files found:", csvs or "NONE - attach the dataset alanvourch/tmdb-movies-daily-updates")
+assert not missing and csvs, "inputs are missing, see the two lines above"
+t0 = time.time()
+with open("{WORK}/pipeline_log.txt", "w") as log:
+    p = subprocess.Popen([sys.executable, "-m", "imdb_score.bigdata", "--imdb", "/kaggle/tmp/imdb", "--tmdb",
+                          "/kaggle/input", "--out", "{WORK}/data"], cwd="{WORK}", text=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for line in p.stdout:
+        log.write(line); log.flush()
+        if " WARN " not in line and "Stage" not in line:
+            print(line, end="", flush=True)
+code = p.wait()
+print(f"exit code {{code}} after {{(time.time() - t0) / 60:.1f}} min")
+assert code == 0, "the Spark pipeline failed: the last lines above (and pipeline_log.txt) show why"
+"""),
     code(f"""
 import pandas as pd
 films = pd.read_parquet("{WORK}/data/films.parquet")
