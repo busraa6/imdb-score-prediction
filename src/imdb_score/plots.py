@@ -108,7 +108,6 @@ def importance(imp: pd.DataFrame) -> None:
 def llm_memorisation(llm: pd.DataFrame, pred: pd.DataFrame, test: pd.DataFrame) -> dict:
     d = llm.merge(pred[["imdb_id", "+ Facebook likes (pre-release model)"]], on="imdb_id")
     d = d.merge(test[["imdb_id", "num_voted_users"]], on="imdb_id")
-    d["popularity"] = pd.qcut(d["num_voted_users"], 5, labels=["least voted\n20%", "", "", "", "most voted\n20%"])
     d["popularity_q"] = pd.qcut(d["num_voted_users"], 5, labels=False)
     series = [("named", "LLM, named film", ORANGE, "o"), ("anonymous", "LLM, anonymous", GRAY, "s"),
               ("rag", "LLM, anonymous + 5 retrieved films", AQUA, "D"),

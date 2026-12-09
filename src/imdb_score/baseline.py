@@ -65,8 +65,12 @@ def run(train: pd.DataFrame, test: pd.DataFrame, drop: tuple[str, ...] = (), see
                           _name_vectors(w2v, df), ohe.transform(df[["country", "content_rating"]]),
                           scaler.transform(df[numeric])])
 
+    gpu = torch.cuda.is_available()
+    if gpu:
+        torch.cuda.empty_cache()  # release memory left by the embedding models
+    # max_bin 128 instead of the default 256: depth-10 trees on ~2,700 columns need ~10 GB of GPU
+    # histogram memory at 256 bins, more than a 16 GB T4 has free. With ~3,700 rows the effect is negligible.
     model = XGBRegressor(objective="reg:squarederror", n_estimators=72, learning_rate=0.1, max_depth=10,
-                         random_state=seed, n_jobs=-1,
-                         device="cuda" if torch.cuda.is_available() else "cpu")
+                         max_bin=128, random_state=seed, n_jobs=-1, device="cuda" if gpu else "cpu")
     model.fit(features(tr), tr[TARGET].to_numpy())
     return model.predict(features(te))
