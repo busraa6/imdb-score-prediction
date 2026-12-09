@@ -4,7 +4,7 @@
 
 1. imdb_data_spark.ipynb   CPU notebook: downloads IMDb's dumps, runs the Spark pipeline,
                            saves films.parquet and people.parquet as notebook output.
-2. imdb_text_models.ipynb  GPU notebook: embeddings, fine-tuning, models, web export (added later).
+2. imdb_text_models.ipynb  GPU notebook: embeddings, fine-tuning, models, LLM test, web export.
 """
 
 import json
@@ -78,5 +78,63 @@ films.sample(5, random_state=0).T
     code(f"!rm -rf {WORK}/src && ls -lh {WORK}/data"),
 ]
 
+P2 = f"{WORK}/p2"
+RUN = f"!cd {WORK} && python -m imdb_score.part2.{{}} --data /kaggle/input --out {P2}"
+
+model_cells = [
+    md("""
+# IMDb part 2, step 2: text embeddings, fine-tuning, models, LLM test, website export
+
+**Setup (once):**
+1. Create a new notebook on Kaggle (**Create > New Notebook**) and import this file with **File > Import Notebook**.
+2. **Add Input** (right panel) > **Your Work** > **Notebooks** > select the step 1 notebook (`imdb_data_spark`).
+   Its output (`films.parquet`, `people.parquet`) appears under `/kaggle/input`.
+3. **Session options**: Accelerator **GPU T4 x1** (or P100), **Internet on**.
+
+**Run:** **Save Version > Save & Run All (Commit)**, then close the tab. It takes about 1.5 to 2 hours.
+When it is done, open the version, go to **Output** and download **`part2_results.zip`** (a few MB).
+
+Time split: train on films from 1960-2017, choose settings on 2018-2020, report on 2021-2025.
+"""),
+    code(f"""
+!pip -q install "transformers>=4.51" lightgbm
+import os
+os.environ["HF_HUB_DISABLE_XET"] = "1"
+os.environ["PYTHONPATH"] = "{WORK}/src"
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+os.makedirs("{WORK}/src/imdb_score/part2", exist_ok=True)
+!nvidia-smi --query-gpu=name,memory.total --format=csv
+!find /kaggle/input -name "*.parquet" -o -name "pipeline_stats.json" | head
+"""),
+    code(f'%%writefile {WORK}/src/imdb_score/__init__.py\n"""IMDb score prediction."""\n'),
+    writefile("data.py"),
+    *[writefile(f"part2/{n}") for n in ("__init__.py", "data.py", "embed.py", "finetune.py", "models.py", "llm.py",
+                                         "export.py", "plots.py")],
+    md("## 1. Sentence embeddings of the plot text (bge-small, bge-large, Qwen3-Embedding-0.6B)"),
+    code(RUN.format("embed")),
+    md("## 2. Fine-tune ModernBERT-base to predict the rating from the text"),
+    code(RUN.format("finetune")),
+    md("## 3. All models, the blend and the learning curve"),
+    code(RUN.format("models")),
+    md("## 4. LLM memorisation test (Qwen2.5-3B-Instruct): films it could have seen vs films from after its release"),
+    code(RUN.format("llm")),
+    md("## 5. Website model and lookup files"),
+    code(RUN.format("export")),
+    md("## 6. Figures and the result zip"),
+    code(f"!cd {WORK} && python -m imdb_score.part2.plots --out {P2}"),
+    code(f"""
+import json, zipfile, pathlib
+p2 = pathlib.Path("{P2}")
+with zipfile.ZipFile("{WORK}/part2_results.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    for f in p2.rglob("*"):
+        if f.is_file() and f.suffix != ".npy":
+            z.write(f, f.relative_to(p2))
+for k, v in json.loads((p2 / "metrics.json").read_text()).items():
+    print(f"{{k:60s}} test RMSE {{v['test']['rmse']:.3f}}  R2 {{v['test']['r2']:.3f}}")
+!ls -lh {WORK}/part2_results.zip
+"""),
+]
+
 if __name__ == "__main__":
     save(data_cells, "imdb_data_spark.ipynb")
+    save(model_cells, "imdb_text_models.ipynb")
