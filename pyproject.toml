@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "imdb-score"
+version = "1.0.0"
+description = "IMDb score prediction from film metadata: 2024 baseline, leakage-aware rebuild, retrieval and a local LLM"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Büşra Şahin" }]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,5 @@
+data/
+__pycache__/
+*.egg-info/
+catboost_info/
+.ipynb_checkpoints/
