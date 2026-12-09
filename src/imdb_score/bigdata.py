@@ -46,10 +46,11 @@ TMDB_COLUMNS = {
 }
 
 
-def spark_session(memory: str = "16g") -> SparkSession:
+def spark_session(memory: str, tmp: Path) -> SparkSession:
     return (SparkSession.builder.appName("imdb-careers").master(LOCAL_MASTER)
             .config("spark.driver.memory", memory)
-            .config("spark.sql.shuffle.partitions", "64")
+            .config("spark.local.dir", str(tmp / "spark-local"))
+            .config("spark.sql.shuffle.partitions", "32")
             .config("spark.sql.session.timeZone", "UTC")
             .config("spark.sql.execution.arrow.pyspark.enabled", "true")
             .getOrCreate())
@@ -71,14 +72,19 @@ def films_table(spark: SparkSession, imdb: Path) -> DataFrame:
     return basics.join(ratings, "tconst", "left")
 
 
-def credits_table(spark: SparkSession, imdb: Path) -> DataFrame:
-    """(tconst, nconst, role) with role in director / writer / cast (top-billed actors)."""
-    crew = read_tsv(spark, imdb / "title.crew.tsv.gz")
+def credits_table(spark: SparkSession, imdb: Path, movies: DataFrame) -> DataFrame:
+    """(tconst, nconst, role) with role in director / writer / cast (top-billed actors), feature films only.
+
+    title.principals has ~95 M rows, mostly TV episodes; they are dropped first (semi-join with the
+    movie ids) so that the window and the shuffles only see film credits.
+    """
+    crew = read_tsv(spark, imdb / "title.crew.tsv.gz").join(movies, "tconst", "left_semi")
     directors = crew.select("tconst", F.explode(F.split("directors", ",")).alias("nconst"), F.lit("director").alias("role"))
     writers = crew.select("tconst", F.explode(F.split("writers", ",")).alias("nconst"), F.lit("writer").alias("role"))
     cast = (read_tsv(spark, imdb / "title.principals.tsv.gz")
             .where(F.col("category").isin("actor", "actress", "self")
                    & (F.col("ordering").cast("int") <= TOP_CAST + 2))
+            .join(movies, "tconst", "left_semi")
             .withColumn("rank", F.row_number().over(Window.partitionBy("tconst").orderBy(F.col("ordering").cast("int"))))
             .where(F.col("rank") <= TOP_CAST)
             .select("tconst", "nconst", F.lit("cast").alias("role")))
@@ -126,7 +132,7 @@ def people_table(credits: DataFrame, films: DataFrame, names: DataFrame) -> Data
                                           F.max("rating").alias("max_rating"),
                                           F.avg(F.log1p("votes")).alias("mean_log_votes"),
                                           F.max("votes").alias("max_votes"), F.max("year").alias("last_year")))
-    return agg.join(names.select("nconst", "primaryName"), "nconst", "left")
+    return agg.where(F.col("n_films") >= 2).join(names, "nconst", "left")
 
 
 def tmdb_table(spark: SparkSession, tmdb_root: Path) -> tuple[DataFrame, dict]:
@@ -151,28 +157,51 @@ def main() -> None:
     ap.add_argument("--imdb", default="/kaggle/tmp/imdb")
     ap.add_argument("--tmdb", default="/kaggle/input")
     ap.add_argument("--out", default="/kaggle/working/data")
-    ap.add_argument("--memory", default="16g")
+    ap.add_argument("--memory", default="8g")
+    ap.add_argument("--tmp", default="/kaggle/tmp/stage", help="scratch folder for intermediate parquet files")
+    ap.add_argument("--stage-in-memory", action="store_true",
+                    help="cache instead of writing parquet (local tests on Windows, where Spark needs winutils to write)")
     args = ap.parse_args()
-    out = Path(args.out)
+    out, tmp, imdb = Path(args.out), Path(args.tmp), Path(args.imdb)
     out.mkdir(parents=True, exist_ok=True)
+    tmp.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    spark = spark_session(args.memory)
 
-    films = films_table(spark, Path(args.imdb)).cache()
-    credits = credits_table(spark, Path(args.imdb)).cache()
-    names = read_tsv(spark, Path(args.imdb) / "name.basics.tsv.gz")
-    feats = per_film_features(careers(credits, films))
+    def log(msg: str) -> None:
+        print(f"[{(time.time() - t0) / 60:5.1f} min] {msg}", flush=True)
+
+    def stage(df: DataFrame, name: str) -> DataFrame:
+        """Write to parquet and read back: keeps each step's memory use small and shows progress."""
+        if args.stage_in_memory:
+            back = df.cache()
+        else:
+            df.write.mode("overwrite").parquet(str(tmp / name))
+            back = spark.read.parquet(str(tmp / name))
+        log(f"{name}: {back.count():,} rows")
+        return back
+
+    spark = spark_session(args.memory, tmp)
+    spark.sparkContext.setLogLevel("ERROR")
+
+    films = stage(films_table(spark, imdb), "films")
+    credits = stage(credits_table(spark, imdb, films.select("tconst")), "credits")
+    feats = stage(per_film_features(careers(credits, films)), "career_features")
     tmdb, tmdb_info = tmdb_table(spark, Path(args.tmdb))
     print("TMDB file:", tmdb_info, flush=True)
+    target_ids = films.where((F.col("votes") >= MIN_VOTES) & F.col("year").between(*YEARS)).select("tconst")
+    tmdb = stage(tmdb.join(target_ids, "tconst", "left_semi"), "tmdb")
 
-    target = (films.where((F.col("votes") >= MIN_VOTES) & F.col("year").between(*YEARS))
+    target = (films.join(target_ids, "tconst", "left_semi")
               .join(tmdb, "tconst", "left").join(feats, "tconst", "left"))
     films_pd = target.toPandas()
     films_pd = films_pd[films_pd["overview"].fillna("").str.len() >= 20].reset_index(drop=True)
     films_pd.to_parquet(out / "films.parquet", index=False)
+    log(f"films.parquet: {len(films_pd):,} films with a plot description")
 
-    people_pd = people_table(credits, films, names).toPandas()
+    names = read_tsv(spark, imdb / "name.basics.tsv.gz").select("nconst", "primaryName")
+    people_pd = stage(people_table(credits, films, names), "people").toPandas()
     people_pd.to_parquet(out / "people.parquet", index=False)
+    log(f"people.parquet: {len(people_pd):,} people")
 
     stats = {
         "imdb_movies": films.count(), "imdb_movies_with_rating": films.where(F.col("rating").isNotNull()).count(),
